@@ -3,412 +3,159 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Clustering Penyakit Provinsi Indonesia | K-Means Data Mining</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <title>Clustering K-Means Penyakit Provinsi (BPS 2025)</title>
   <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}" />
   <script src="https://cdn.plot.ly/plotly-2.35.2.min.js" defer></script>
   <script src="{{ url_for('static', filename='app.js') }}" defer></script>
 </head>
 <body>
-  <div class="app-shell">
-    <!-- SIDEBAR KONFIGURASI -->
-    <aside class="sidebar" id="sidebar">
-      <div class="sidebar-brand">
-        <div class="brand-icon">🏥</div>
-        <div>
-          <div class="brand-title">Data Mining K-Means</div>
-          <div class="brand-sub">Python Flask • BPS 2025</div>
-        </div>
-      </div>
+  <div class="container">
+    <!-- HEADER SEDERHANA -->
+    <header class="page-header">
+      <h1>Pengelompokan Jenis Penyakit Berdasarkan Provinsi (K-Means)</h1>
+      <p class="subtitle">
+        Proyek Data Mining • Kelompok 5 (Edrick Reynald Kowijaya, Miracle Evan Ponto, Jason Mononimbar)
+        • Universitas Katolik De La Salle Manado
+      </p>
+    </header>
 
-      <div class="sidebar-section">
-        <h3 class="sidebar-heading">1. Sumber Dataset</h3>
-        <div class="radio-group">
-          <label class="radio-card">
-            <input type="radio" name="dataSource" value="default" checked />
-            <span>Dataset Resmi BPS 2025 (38 Provinsi)</span>
-          </label>
-          <label class="radio-card">
-            <input type="radio" name="dataSource" value="upload" />
-            <span>Unggah File CSV / Excel (.xlsx)</span>
-          </label>
-        </div>
-
-        <div id="uploadBox" class="upload-box hidden">
-          <input type="file" id="datasetFile" accept=".csv,.xlsx,.xls" />
-          <p class="helper-text" id="uploadFileName">Belum ada file dipilih (memakai BPS 2025).</p>
-        </div>
-
-        <a href="/api/default-dataset" class="btn btn-outline btn-full" download>
-          📥 Unduh Dataset BPS 2025 (.csv)
-        </a>
-      </div>
-
-      <div class="sidebar-section">
-        <h3 class="sidebar-heading">2. Pra-pemrosesan Data</h3>
-        <label class="field-label" for="imputationSelect">Imputasi Missing Value ('—')</label>
-        <select id="imputationSelect" class="form-select">
-          <option value="median" selected>Median (Direkomendasikan)</option>
-          <option value="mean">Mean (Rata-rata)</option>
-        </select>
-
-        <label class="field-label" for="scalerSelect">Normalisasi Skala Fitur</label>
-        <select id="scalerSelect" class="form-select">
-          <option value="standard" selected>StandardScaler (Z-Score)</option>
-          <option value="minmax">MinMaxScaler (0 – 1)</option>
+    <!-- BAR PENGATURAN SEDERHANA -->
+    <section class="control-bar">
+      <div class="control-group">
+        <label for="imputationSelect">Imputasi Missing Value</label>
+        <select id="imputationSelect">
+          <option value="median" selected>Median</option>
+          <option value="mean">Mean</option>
         </select>
       </div>
 
-      <div class="sidebar-section">
-        <h3 class="sidebar-heading">3. Parameter Clustering</h3>
-        <div class="slider-header">
-          <label class="field-label" for="kSlider" style="margin:0;">Jumlah Cluster (k)</label>
-          <span class="k-pill" id="kValueLabel">k = 4</span>
-        </div>
-        <input type="range" id="kSlider" min="2" max="8" value="4" step="1" class="form-range" />
-        <div class="range-ticks">
-          <span>2</span><span>3</span><span>4</span><span>5</span><span>6</span><span>7</span><span>8</span>
-        </div>
-
-        <label class="field-label" for="seedInput">Random State (Seed)</label>
-        <input type="number" id="seedInput" class="form-input" value="42" min="0" max="9999" />
-
-        <button type="button" id="runBtn" class="btn btn-primary btn-full">
-          ▶ Jalankan Analisis Python
-        </button>
+      <div class="control-group">
+        <label for="scalerSelect">Normalisasi</label>
+        <select id="scalerSelect">
+          <option value="standard" selected>StandardScaler</option>
+          <option value="minmax">MinMaxScaler</option>
+        </select>
       </div>
 
-      <div class="sidebar-footer">
-        <div class="team-title">Tim Penyusun — Kelompok 5</div>
-        <ul class="team-list">
-          <li><strong>Edrick Reynald Kowijaya</strong> <span>24013069</span></li>
-          <li><strong>Miracle Evan Ponto</strong> <span>24013045</span></li>
-          <li><strong>Jason Mononimbar</strong> <span>24013044</span></li>
-        </ul>
-        <div class="campus-note">
-          Program Studi Teknik Informatika<br />
-          Universitas Katolik De La Salle Manado • 2026
-        </div>
-      </div>
-    </aside>
-
-    <!-- KONTEN UTAMA -->
-    <main class="main-content">
-      <!-- HERO HEADER -->
-      <header class="hero-banner">
-        <div class="hero-top">
-          <span class="hero-badge">DATA MINING • KELOMPOK 5 • UNIKA DE LA SALLE MANADO (2026)</span>
-          <span class="status-chip" id="datasetStatusChip">Memuat dataset BPS 2025...</span>
-        </div>
-        <h1 class="hero-title">
-          Implementasi Algoritma K-Means untuk Pengelompokan Jenis Penyakit Berdasarkan Provinsi
-        </h1>
-        <p class="hero-subtitle">
-          Aplikasi web berbasis <strong>Python</strong> untuk menganalisis data sekunder
-          <strong>Badan Pusat Statistik (BPS) 2025</strong> (TBC, HIV/AIDS, Kusta, Malaria, dan DBD)
-          pada 38 provinsi di Indonesia, lengkap dengan evaluasi <em>Metode Elbow</em>,
-          <em>Silhouette Score</em>, <em>Processing Time</em>, serta pembanding
-          <em>Hierarchical Clustering (Ward Linkage)</em> guna prioritas program kesehatan.
-        </p>
-      </header>
-
-      <!-- ALERT ERROR / LOADING -->
-      <div id="errorAlert" class="alert alert-error hidden"></div>
-      <div id="loadingBar" class="loading-bar hidden">
-        <div class="spinner"></div>
-        <span>Memproses pra-pemrosesan, K-Means, dan Hierarchical Clustering di server Python...</span>
+      <div class="control-group">
+        <label for="kSelect">Jumlah Cluster (k)</label>
+        <select id="kSelect">
+          <option value="2">k = 2</option>
+          <option value="3">k = 3</option>
+          <option value="4" selected>k = 4</option>
+          <option value="5">k = 5</option>
+          <option value="6">k = 6</option>
+          <option value="7">k = 7</option>
+          <option value="8">k = 8</option>
+        </select>
       </div>
 
-      <!-- NAVIGASI 6 TAB SESUAI BAB III PROPOSAL -->
-      <nav class="tab-nav" role="tablist">
-        <button class="tab-btn active" data-tab="tab-eda">📊 1. Dataset & EDA</button>
-        <button class="tab-btn" data-tab="tab-prep">🧹 2. Pra-pemrosesan</button>
-        <button class="tab-btn" data-tab="tab-elbow">📈 3. Elbow & Nilai k</button>
-        <button class="tab-btn" data-tab="tab-kmeans">🗺️ 4. Hasil K-Means</button>
-        <button class="tab-btn" data-tab="tab-compare">⚖️ 5. Pembanding Hierarchical</button>
-        <button class="tab-btn" data-tab="tab-priority">🏥 6. Prioritas Kesehatan</button>
-      </nav>
+      <div class="control-group">
+        <label for="fileInput">Ganti Dataset (Opsional)</label>
+        <input type="file" id="fileInput" accept=".csv,.xlsx,.xls" />
+      </div>
 
-      <!-- ================================================================ -->
-      <!-- TAB 1: DATASET & EDA -->
-      <!-- ================================================================ -->
-      <section id="tab-eda" class="tab-panel active">
-        <div class="kpi-grid kpi-4" id="edaKpis"></div>
+      <div class="control-actions">
+        <button type="button" id="runBtn" class="btn btn-primary">Proses Clustering</button>
+        <a href="/api/default-dataset" class="btn btn-outline" download>Unduh CSV BPS</a>
+      </div>
+    </section>
 
-        <div class="info-callout">
-          <strong>Sumber Data (Bab 3.1 Proposal):</strong> Publikasi resmi Badan Pusat Statistik (BPS) Tahun 2025,
-          <em>"Kasus Penyakit Menurut Provinsi dan Jenis Penyakit"</em> (38 provinsi di Indonesia).
-          Seluruh data diproses secara utuh tanpa pembagian <em>train/test split</em> karena clustering bersifat
-          <em>unsupervised learning</em>.
-        </div>
+    <div id="statusMsg" class="status-msg hidden"></div>
 
-        <div class="card">
-          <div class="card-header">
-            <h2>Ringkasan Kualitas Data (Tabel 3.1 Proposal)</h2>
-            <span class="card-subtitle">Deteksi otomatis missing value ('—'), duplikat, noise, dan outlier (1.5 × IQR)</span>
-          </div>
-          <div class="table-wrap" id="summaryTableWrap"></div>
-        </div>
+    <!-- 4 TAB UTAMA SESUAI PROPOSAL -->
+    <nav class="tabs">
+      <button class="tab-btn active" data-tab="tab-data">1. Data &amp; Pra-pemrosesan</button>
+      <button class="tab-btn" data-tab="tab-elbow">2. Metode Elbow</button>
+      <button class="tab-btn" data-tab="tab-kmeans">3. Hasil K-Means</button>
+      <button class="tab-btn" data-tab="tab-compare">4. Pembanding (Hierarchical)</button>
+    </nav>
 
-        <div class="card">
-          <div class="card-header">
-            <h2>Data Mentah Kasus Penyakit per Provinsi (Tabel 3.2 Proposal)</h2>
-            <span class="card-subtitle">Nilai '—' menunjukkan data kosong sebelum tahap imputasi</span>
-          </div>
-          <div class="table-wrap table-scroll" id="rawTableWrap"></div>
-        </div>
+    <!-- TAB 1: DATA & PRA-PEMROSESAN -->
+    <section id="tab-data" class="tab-panel active">
+      <div class="summary-row" id="dataKpis"></div>
 
-        <div class="card">
-          <div class="card-header">
-            <h2>Statistik Deskriptif (Sebelum Imputasi)</h2>
-          </div>
-          <div class="table-wrap" id="descTableWrap"></div>
-        </div>
+      <div class="box">
+        <h2>Ringkasan Missing Value &amp; Outlier per Atribut</h2>
+        <div class="table-wrap" id="summaryTableWrap"></div>
+      </div>
 
-        <div class="card">
-          <div class="card-header">
-            <h2>Visualisasi Distribusi & Deteksi Outlier (Boxplot Interaktif)</h2>
-            <span class="card-subtitle">Arahkan kursor ke titik outlier untuk melihat nama provinsi</span>
-          </div>
-          <div class="boxplot-grid" id="boxplotGrid"></div>
-        </div>
-      </section>
-
-      <!-- ================================================================ -->
-      <!-- TAB 2: PRA-PEMROSESAN DATA -->
-      <!-- ================================================================ -->
-      <section id="tab-prep" class="tab-panel">
-        <div class="info-callout" id="prepConfigNote"></div>
-
-        <div class="card">
-          <div class="card-header">
-            <h2>Nilai Imputasi yang Diterapkan pada Kolom Kosong</h2>
-            <span class="card-subtitle">Penggantian simbol '—' agar seluruh 38 provinsi tetap dapat diproses tanpa pembuangan baris</span>
-          </div>
-          <div class="kpi-grid kpi-3" id="imputationMetrics"></div>
-        </div>
-
-        <div class="card">
-          <div class="card-header">
-            <h2>1. Data Setelah Imputasi Missing Value</h2>
-            <span class="card-subtitle">Sel berlatar <span class="legend-yellow">kuning</span> menandakan nilai kosong ('—') yang telah diimputasi</span>
-          </div>
-          <div class="table-wrap table-scroll" id="imputedTableWrap"></div>
-        </div>
-
-        <div class="card">
-          <div class="card-header">
-            <h2 id="scaledTableTitle">2. Data Setelah Normalisasi</h2>
-            <span class="card-subtitle">Skala seluruh fitur telah disetarakan untuk perhitungan jarak Euclidean</span>
-          </div>
-          <div class="table-wrap table-scroll" id="scaledTableWrap"></div>
-        </div>
-      </section>
-
-      <!-- ================================================================ -->
-      <!-- TAB 3: ELBOW & NILAI K OPTIMAL -->
-      <!-- ================================================================ -->
-      <section id="tab-elbow" class="tab-panel">
-        <div class="kpi-grid kpi-3" id="elbowKpis"></div>
-
-        <div class="info-callout">
-          <strong>Panduan Membaca Grafik (Bab 3.2 Proposal):</strong> Metode <em>Elbow</em> mencari titik "siku"
-          di mana penurunan Inersia (WCSS) mulai melandai signifikan, sedangkan <em>Silhouette Score</em> mengukur
-          kualitas pemisahan antar cluster (mendekati 1 semakin optimal). Geser slider <strong>Jumlah Cluster (k)</strong>
-          di sidebar untuk membandingkan hasilnya.
-        </div>
-
-        <div class="chart-grid-2">
-          <div class="card">
-            <div class="card-header">
-              <h2>Kurva Metode Elbow (Inertia / WCSS)</h2>
-            </div>
-            <div id="elbowChart" class="plotly-chart" style="height:390px;"></div>
-          </div>
-          <div class="card">
-            <div class="card-header">
-              <h2>Kurva Evaluasi Silhouette Score</h2>
-            </div>
-            <div id="silhouetteCurveChart" class="plotly-chart" style="height:390px;"></div>
+      <div class="box">
+        <div class="box-head">
+          <h2>Tabel Data (38 Provinsi — BPS 2025)</h2>
+          <div class="mini-tabs">
+            <button type="button" class="mini-btn active" data-view="raw">Data Mentah</button>
+            <button type="button" class="mini-btn" data-view="imputed">Setelah Imputasi</button>
+            <button type="button" class="mini-btn" data-view="scaled">Setelah Normalisasi</button>
           </div>
         </div>
+        <p class="note" id="dataViewNote">Menampilkan data asli BPS 2025 sebelum pra-pemrosesan (simbol '—' menandakan data kosong).</p>
+        <div class="table-wrap table-scroll" id="mainDataTableWrap"></div>
+      </div>
+    </section>
 
-        <div class="card">
-          <div class="card-header">
-            <h2>Tabel Evaluasi Rentang Nilai k (k = 2 s.d. 10)</h2>
-          </div>
-          <div class="table-wrap" id="elbowTableWrap"></div>
+    <!-- TAB 2: METODE ELBOW -->
+    <section id="tab-elbow" class="tab-panel">
+      <div class="box">
+        <h2>Kurva Metode Elbow (Penentuan Nilai k Optimal)</h2>
+        <p class="note">Melihat penurunan nilai Inertia (WCSS) dari k = 2 sampai k = 10 untuk menemukan titik siku.</p>
+        <div id="elbowChart" class="chart-box" style="height:370px;"></div>
+      </div>
+
+      <div class="box">
+        <h2>Tabel Nilai Inertia &amp; Silhouette Score (k = 2 s.d. 10)</h2>
+        <div class="table-wrap" id="elbowTableWrap"></div>
+      </div>
+    </section>
+
+    <!-- TAB 3: HASIL K-MEANS -->
+    <section id="tab-kmeans" class="tab-panel">
+      <div class="summary-row" id="kmeansKpis"></div>
+
+      <div class="box">
+        <h2>Scatter Plot Hasil Clustering K-Means (PCA 2D)</h2>
+        <p class="note">6 indikator penyakit diproyeksikan ke 2 sumbu (PC1 &amp; PC2) untuk visualisasi; tanda bintang (★) adalah centroid cluster.</p>
+        <div id="pcaChart" class="chart-box" style="height:430px;"></div>
+      </div>
+
+      <div class="box">
+        <h2>Rata-rata Indikator Penyakit per Cluster</h2>
+        <div class="table-wrap" id="clusterMeansWrap"></div>
+      </div>
+
+      <div class="box">
+        <div class="box-head">
+          <h2>Hasil Pengelompokan 38 Provinsi (K-Means)</h2>
+          <button type="button" id="exportCsvBtn" class="btn btn-outline">Unduh Hasil (.csv)</button>
         </div>
-      </section>
+        <div class="table-wrap table-scroll" id="kmeansTableWrap"></div>
+      </div>
+    </section>
 
-      <!-- ================================================================ -->
-      <!-- TAB 4: HASIL CLUSTERING K-MEANS -->
-      <!-- ================================================================ -->
-      <section id="tab-kmeans" class="tab-panel">
-        <div class="kpi-grid kpi-4" id="kmeansKpis"></div>
+    <!-- TAB 4: PEMBANDING HIERARCHICAL -->
+    <section id="tab-compare" class="tab-panel">
+      <div class="box">
+        <h2>Perbandingan K-Means vs Hierarchical Clustering (Euclidean + Ward Linkage)</h2>
+        <p class="note">Evaluasi performa berdasarkan 2 metrik sesuai proposal: Silhouette Score (makin dekat 1 makin baik) dan Processing Time (makin rendah makin cepat).</p>
+        <div class="table-wrap" id="compareTableWrap"></div>
+      </div>
 
-        <div class="card">
-          <div class="card-header">
-            <h2>Peta Persebaran Cluster 38 Provinsi Indonesia (BPS 2025)</h2>
-            <span class="card-subtitle">Hover pada titik provinsi untuk melihat rincian 6 indikator penyakit & kategori prioritas</span>
-          </div>
-          <div id="indonesiaMapChart" class="plotly-chart" style="height:490px;"></div>
+      <div class="grid-2">
+        <div class="box">
+          <h2>Perbandingan Silhouette Score</h2>
+          <div id="compSilChart" class="chart-box" style="height:300px;"></div>
         </div>
-
-        <div class="chart-grid-2">
-          <div class="card">
-            <div class="card-header">
-              <h2>Visualisasi Cluster & Centroid (Proyeksi PCA 2D)</h2>
-              <span class="card-subtitle">Tanda bintang (★) menunjukkan posisi centroid masing-masing cluster</span>
-            </div>
-            <div id="kmeansPcaChart" class="plotly-chart" style="height:440px;"></div>
-          </div>
-          <div class="card">
-            <div class="card-header">
-              <h2>Radar Chart Profil Relatif Cluster</h2>
-              <span class="card-subtitle">Skala ternormalisasi 0–1 untuk membandingkan karakter tiap cluster</span>
-            </div>
-            <div id="radarChart" class="plotly-chart" style="height:440px;"></div>
-          </div>
+        <div class="box">
+          <h2>Perbandingan Processing Time (ms)</h2>
+          <div id="compTimeChart" class="chart-box" style="height:300px;"></div>
         </div>
+      </div>
 
-        <div class="card">
-          <div class="card-header">
-            <h2>Heatmap Karakteristik Penyakit per Cluster (Nilai Asli & Z-Score Nasional)</h2>
-            <span class="card-subtitle">Warna merah menunjukkan di atas rata-rata nasional; biru di bawah rata-rata nasional</span>
-          </div>
-          <div id="heatmapChart" class="plotly-chart" style="height:390px;"></div>
-        </div>
-
-        <div class="card">
-          <div class="card-header">
-            <h2>Silhouette Plot Kualitas Pengelompokan per Provinsi</h2>
-            <span class="card-subtitle">Garis putus-putus menunjukkan rata-rata Silhouette Score keseluruhan</span>
-          </div>
-          <div id="silhouetteBarChart" class="plotly-chart" style="height:450px;"></div>
-        </div>
-
-        <div class="card">
-          <div class="card-header">
-            <h2>Rata-rata Indikator Penyakit per Cluster vs Rata-rata Nasional</h2>
-          </div>
-          <div class="table-wrap" id="clusterMeansTableWrap"></div>
-        </div>
-
-        <div class="card">
-          <div class="card-header card-header-action">
-            <div>
-              <h2>Tabel Lengkap Hasil Pengelompokan Provinsi (K-Means)</h2>
-              <span class="card-subtitle">Diurutkan berdasarkan peringkat prioritas cluster</span>
-            </div>
-            <button type="button" id="exportCsvBtn" class="btn btn-primary">
-              📥 Unduh Hasil Clustering (.csv)
-            </button>
-          </div>
-          <div class="table-wrap table-scroll" id="kmeansResultTableWrap"></div>
-        </div>
-      </section>
-
-      <!-- ================================================================ -->
-      <!-- TAB 5: PEMBANDING HIERARCHICAL CLUSTERING -->
-      <!-- ================================================================ -->
-      <section id="tab-compare" class="tab-panel">
-        <div class="info-callout">
-          <strong>Evaluasi Perbandingan (Bab 3.3 & 3.4 Proposal):</strong>
-          Algoritma <strong>K-Means (Metode Usulan)</strong> dibandingkan terhadap
-          <strong>Hierarchical Clustering (Agglomerative)</strong> menggunakan metrik
-          <em>Euclidean Distance</em> dan kriteria <em>Ward Linkage</em> berdasarkan dua metrik utama:
-          <strong>Silhouette Score</strong> dan <strong>Processing Time (ms)</strong>.
-        </div>
-
-        <div class="kpi-grid kpi-3" id="compareKpis"></div>
-
-        <div class="card">
-          <div class="card-header">
-            <h2>Tabel Perbandingan Performa Metode</h2>
-          </div>
-          <div class="table-wrap" id="compareTableWrap"></div>
-        </div>
-
-        <div class="chart-grid-2">
-          <div class="card">
-            <div class="card-header">
-              <h2>Perbandingan Silhouette Score</h2>
-              <span class="card-subtitle">Semakin mendekati 1 semakin baik</span>
-            </div>
-            <div id="compareSilChart" class="plotly-chart" style="height:340px;"></div>
-          </div>
-          <div class="card">
-            <div class="card-header">
-              <h2>Perbandingan Processing Time (Rata-rata 10x Run)</h2>
-              <span class="card-subtitle">Semakin rendah (ms) semakin efisien</span>
-            </div>
-            <div id="compareTimeChart" class="plotly-chart" style="height:340px;"></div>
-          </div>
-        </div>
-
-        <div class="card">
-          <div class="card-header">
-            <h2>Dendrogram Hierarchical Clustering (Euclidean Distance & Ward Linkage)</h2>
-            <span class="card-subtitle">Garis putus-putus merah menunjukkan batas pemotongan pohon untuk k cluster terpilih</span>
-          </div>
-          <div id="dendrogramChart" class="plotly-chart" style="height:500px;"></div>
-        </div>
-
-        <div class="chart-grid-2">
-          <div class="card">
-            <div class="card-header">
-              <h2 id="comparePcaKmTitle">PCA 2D — K-Means</h2>
-            </div>
-            <div id="comparePcaKmChart" class="plotly-chart" style="height:410px;"></div>
-          </div>
-          <div class="card">
-            <div class="card-header">
-              <h2 id="comparePcaHcTitle">PCA 2D — Hierarchical (Ward)</h2>
-            </div>
-            <div id="comparePcaHcChart" class="plotly-chart" style="height:410px;"></div>
-          </div>
-        </div>
-
-        <div class="card">
-          <div class="card-header">
-            <h2>Perbandingan Penempatan Cluster per Provinsi</h2>
-          </div>
-          <div class="table-wrap table-scroll" id="sideBySideTableWrap"></div>
-        </div>
-      </section>
-
-      <!-- ================================================================ -->
-      <!-- TAB 6: PRIORITAS PROGRAM KESEHATAN -->
-      <!-- ================================================================ -->
-      <section id="tab-priority" class="tab-panel">
-        <div class="info-callout">
-          <strong>Dukungan Pengambilan Keputusan Kebijakan Kesehatan:</strong>
-          Setiap cluster diurutkan otomatis berdasarkan indeks kerentanan penyakit terhadap rata-rata nasional
-          (memperhitungkan arah indikator terbalik: <em>Angka Keberhasilan Pengobatan TBC rendah</em> menaikkan risiko).
-          Rekomendasi ini membantu Kementerian Kesehatan & Dinas Kesehatan mengalokasikan anggaran, obat, tenaga medis,
-          dan program penyuluhan secara tepat sasaran.
-        </div>
-
-        <div id="priorityCardsContainer"></div>
-
-        <div class="card">
-          <div class="card-header">
-            <h2>🔍 Inspeksi Detail & Rekomendasi per Provinsi</h2>
-            <span class="card-subtitle">Bandingkan 6 indikator satu provinsi terhadap rata-rata nasional</span>
-          </div>
-          <div class="province-picker-row">
-            <label for="provinceInspectorSelect" class="field-label" style="margin:0;">Pilih Provinsi:</label>
-            <select id="provinceInspectorSelect" class="form-select" style="max-width:340px;"></select>
-          </div>
-          <div class="kpi-grid kpi-3" id="provinceInspectorKpis" style="margin-top:1rem;"></div>
-          <div class="table-wrap" id="provinceInspectorTableWrap" style="margin-top:1rem;"></div>
-          <div class="recommendation-box" id="provinceInspectorRecBox"></div>
-        </div>
-      </section>
-    </main>
+      <div class="box">
+        <h2>Perbandingan Cluster per Provinsi</h2>
+        <div class="table-wrap table-scroll" id="sideBySideWrap"></div>
+      </div>
+    </section>
   </div>
 </body>
 </html>

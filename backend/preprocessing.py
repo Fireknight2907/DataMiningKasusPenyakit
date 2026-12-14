@@ -1,4 +1,12 @@
-"""Pra-pemrosesan data kasus penyakit BPS 2025 (imputasi & normalisasi)."""
+"""Modul Pra-pemrosesan Data Kasus Penyakit BPS 2025.
+
+Fungsi utama di file ini:
+1. Membaca file dataset berformat CSV maupun Excel (.xlsx / .xls).
+2. Mengubah teks angka BPS (termasuk koma desimal & simbol kosong '—') menjadi angka float / NaN.
+3. Mengisi nilai kosong (imputasi Missing Value) menggunakan Median atau Mean.
+4. Menyamakan skala fitur (normalisasi) menggunakan StandardScaler atau MinMaxScaler.
+5. Menghitung ringkasan jumlah missing value dan jumlah outlier (metode IQR) per atribut.
+"""
 
 from __future__ import annotations
 
@@ -9,8 +17,12 @@ from pathlib import Path
 import numpy as np
 from openpyxl import load_workbook
 
+# ==================== KONSTANTA KOLOM & TOKEN KOSONG ====================
+
+# Nama kolom default untuk identitas provinsi
 PROVINCE_COL = "Provinsi"
 
+# Daftar 6 fitur (indikator penyakit) utama pada dataset BPS 2025
 FEATURE_COLS = [
     "Angka Penemuan TBC (%)",
     "Angka Keberhasilan Pengobatan TBC (%)",
@@ -20,6 +32,7 @@ FEATURE_COLS = [
     "Angka Kesakitan DBD (per 100.000 Penduduk)",
 ]
 
+# Label singkat untuk header tabel & grafik agar tampilan rapi
 SHORT_LABELS = {
     "Angka Penemuan TBC (%)": "Penemuan TBC (%)",
     "Angka Keberhasilan Pengobatan TBC (%)": "Keberhasilan TBC (%)",
@@ -29,11 +42,14 @@ SHORT_LABELS = {
     "Angka Kesakitan DBD (per 100.000 Penduduk)": "DBD (/100rb)",
 }
 
+# Daftar simbol/teks yang dianggap sebagai data kosong (Missing Value)
 MISSING_TOKENS = {"—", "–", "-", "--", "...", "", "nan", "na", "n/a", "null"}
 
 
+# ==================== FUNGSI KONVERSI ANGKA ====================
+
 def _to_float(val: object) -> float:
-    """Ubah teks angka BPS menjadi float; simbol kosong ('—') menjadi NaN."""
+    """Ubah teks angka format BPS menjadi float; simbol kosong ('—') menjadi NaN."""
     if val is None:
         return float("nan")
     if isinstance(val, (int, float, np.integer, np.floating)):
@@ -43,6 +59,7 @@ def _to_float(val: object) -> float:
     if text.lower() in MISSING_TOKENS:
         return float("nan")
 
+    # Tangani format angka Indonesia (misal "1.234,56" -> "1234.56" atau "12,5" -> "12.5")
     if "," in text and "." in text:
         text = text.replace(".", "").replace(",", ".")
     elif "," in text:
@@ -54,25 +71,36 @@ def _to_float(val: object) -> float:
         return float("nan")
 
 
+# ==================== FUNGSI MEMBACA DATASET (CSV / EXCEL) ====================
+
 def load_dataset(raw_bytes: bytes, filename: str = "dataset.csv") -> tuple[list[str], list[dict[str, str]]]:
-    """Membaca file CSV atau Excel (.xlsx)."""
+    """Membaca file dataset dari bytes (mendukung .csv, .xlsx, dan .xls)."""
+    # Jika file berupa Excel (.xlsx / .xls)
     if Path(filename).suffix.lower() in {".xlsx", ".xls"}:
         wb = load_workbook(io.BytesIO(raw_bytes), read_only=True, data_only=True)
         rows_raw = list(wb.active.iter_rows(values_only=True))
         wb.close()
         if not rows_raw:
             return [], []
+
         headers = [str(h).strip() for h in rows_raw[0] if h is not None and str(h).strip()]
         rows = []
         for r in rows_raw[1:]:
             if all(c is None or str(c).strip() == "" for c in r):
                 continue
-            rows.append({headers[i]: ("" if i >= len(r) or r[i] is None else str(r[i]).strip()) for i in range(len(headers))})
+            rows.append(
+                {
+                    headers[i]: ("" if i >= len(r) or r[i] is None else str(r[i]).strip())
+                    for i in range(len(headers))
+                }
+            )
         return headers, rows
 
+    # Jika file berupa CSV (deteksi otomatis pemisah koma ',' atau titik koma ';')
     text = raw_bytes.decode("utf-8-sig", errors="replace")
     first_line = text.splitlines()[0] if text.splitlines() else ""
     delimiter = ";" if first_line.count(";") > first_line.count(",") else ","
+
     reader = csv.DictReader(io.StringIO(text), delimiter=delimiter)
     headers = [c.strip() for c in (reader.fieldnames or []) if c and c.strip()]
     rows = []
@@ -83,25 +111,34 @@ def load_dataset(raw_bytes: bytes, filename: str = "dataset.csv") -> tuple[list[
     return headers, rows
 
 
+# ==================== FUNGSI UTAMA PRA-PEMROSESAN DATA ====================
+
 def preprocess_data(
     headers: list[str],
     raw_rows: list[dict[str, str]],
     imputation_method: str = "median",
     scaler_method: str = "standard",
 ) -> dict[str, object]:
-    """Jalankan tahap parsing, imputasi missing value, dan normalisasi fitur."""
+    """Jalankan tahap parsing, imputasi missing value, normalisasi, dan deteksi outlier."""
+    # Langkah 1: Tentukan kolom provinsi dan daftar kolom fitur numerik
     province_col = PROVINCE_COL if PROVINCE_COL in headers else headers[0]
-    feature_cols = list(FEATURE_COLS) if all(c in headers for c in FEATURE_COLS) else [c for c in headers if c != province_col]
+    feature_cols = (
+        list(FEATURE_COLS)
+        if all(c in headers for c in FEATURE_COLS)
+        else [c for c in headers if c != province_col]
+    )
 
+    # Saring baris kosong yang tidak punya nama provinsi
     valid_rows = [r for r in raw_rows if r.get(province_col, "").strip() not in {"", "nan"}]
     if len(valid_rows) < 3 or len(feature_cols) < 2:
         raise ValueError("Dataset minimal harus memiliki 3 provinsi dan 2 kolom angka.")
 
+    # Langkah 2: Parsing semua nilai fitur ke array NumPy & catat posisi missing value (NaN)
     provinces = [r[province_col].strip() for r in valid_rows]
     X_parsed = np.array([[_to_float(r.get(c, "")) for c in feature_cols] for r in valid_rows], dtype=float)
     missing_mask = np.isnan(X_parsed)
 
-    # 1. Imputasi Missing Value (Median / Mean)
+    # Langkah 3: Imputasi Missing Value (mengisi nilai NaN dengan Median atau Mean kolom)
     strategy = "median" if imputation_method.lower() == "median" else "mean"
     X_imputed = X_parsed.copy()
     imputation_values: dict[str, float] = {}
@@ -111,19 +148,21 @@ def preprocess_data(
         imputation_values[col] = round(fill_val, 2)
         X_imputed[missing_mask[:, j], j] = fill_val
 
-    # 2. Normalisasi Fitur (StandardScaler / MinMaxScaler)
+    # Langkah 4: Normalisasi / Scaling Fitur agar jarak Euclidean tidak bias oleh satuan angka
     if scaler_method.lower() == "minmax":
+        # MinMaxScaler: ubah nilai tiap kolom ke rentang 0 sampai 1
         scaler_name = "MinMaxScaler"
         xmin, xmax = X_imputed.min(axis=0), X_imputed.max(axis=0)
         span = np.where((xmax - xmin) == 0, 1.0, xmax - xmin)
         X_scaled = (X_imputed - xmin) / span
     else:
+        # StandardScaler (Z-Score): ubah nilai agar rata-rata = 0 dan standar deviasi = 1
         scaler_name = "StandardScaler"
         mean, std = X_imputed.mean(axis=0), X_imputed.std(axis=0, ddof=0)
         std = np.where(std == 0, 1.0, std)
         X_scaled = (X_imputed - mean) / std
 
-    # Ringkasan missing value & outlier (IQR) per kolom
+    # Langkah 5: Hitung ringkasan missing value & jumlah outlier (metode IQR = Q3 - Q1) per kolom
     summary = []
     for j, col in enumerate(feature_cols):
         valid = X_parsed[~missing_mask[:, j], j]

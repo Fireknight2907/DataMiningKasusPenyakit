@@ -1,10 +1,25 @@
-/* Script sederhana untuk komunikasi dengan backend Flask (/api/analyze) dan grafik Plotly */
+// ============================================================================
+// FRONTEND JAVASCRIPT — Logika Antarmuka, Komunikasi API Backend, & Grafik
+// ============================================================================
 
+// ==================== VARIABEL STATE & KONFIGURASI ====================
+
+// URL dasar API backend Flask (kosong = otomatis pakai server/origin yang sama)
+const API_BASE_URL = "";
+
+// Menyimpan respons JSON terakhir dari backend agar bisa dipakai ulang saat ganti tampilan/ekspor CSV
 let stateData = null;
+
+// Menyimpan mode tampilan tabel Tab 1 saat ini ("raw" | "imputed" | "scaled")
 let currentDataView = "raw";
 
+// Konfigurasi default grafik Plotly (responsif dan tanpa logo watermark Plotly)
 const PLOT_CFG = { responsive: true, displaylogo: false };
 
+
+// ==================== FUNGSI BANTUAN (HELPER) ====================
+
+// Fungsi mengamankan teks sebelum dimasukkan ke HTML (mencegah karakter khusus merusak tabel)
 function esc(val) {
   return String(val ?? "")
     .replace(/&/g, "&amp;")
@@ -13,6 +28,7 @@ function esc(val) {
     .replace(/"/g, "&quot;");
 }
 
+// Fungsi menampilkan atau menyembunyikan pesan status (loading / error)
 function setStatus(text, isError = false) {
   const el = document.getElementById("statusMsg");
   if (!text) {
@@ -25,6 +41,7 @@ function setStatus(text, isError = false) {
   el.classList.toggle("error", isError);
 }
 
+// Fungsi menyesuaikan ulang lebar grafik Plotly pada tab yang sedang aktif
 function resizeVisibleCharts() {
   const panel = document.querySelector(".tab-panel.active");
   if (!panel || typeof Plotly === "undefined") return;
@@ -33,28 +50,39 @@ function resizeVisibleCharts() {
   });
 }
 
+
+// ==================== KOMUNIKASI KE BACKEND (API /api/analyze) ====================
+
+// Fungsi utama: membaca semua pengaturan input lalu mengirimnya ke backend Python Flask
 async function runAnalysis() {
   const btn = document.getElementById("runBtn");
   btn.disabled = true;
   setStatus("Sedang memproses K-Means & Hierarchical di Python...");
 
   try {
+    // Susun data form yang akan dikirim ke backend
     const formData = new FormData();
+    // Ambil pilihan metode imputasi (median / mean)
     formData.append("imputation", document.getElementById("imputationSelect").value);
+    // Ambil pilihan metode normalisasi (standard / minmax)
     formData.append("scaler", document.getElementById("scalerSelect").value);
+    // Ambil pilihan jumlah cluster (k)
     formData.append("k", document.getElementById("kSelect").value);
 
+    // Ambil file dataset tambahan jika user memilih file CSV/Excel baru
     const fileInput = document.getElementById("fileInput");
     if (fileInput.files.length > 0) {
       formData.append("file", fileInput.files[0]);
     }
 
-    const res = await fetch("/api/analyze", { method: "POST", body: formData });
+    // Kirim permintaan POST ke endpoint /api/analyze di backend/server.py
+    const res = await fetch(`${API_BASE_URL}/api/analyze`, { method: "POST", body: formData });
     const data = await res.json();
     if (!res.ok || data.status !== "ok") {
       throw new Error(data.message || "Gagal memproses data.");
     }
 
+    // Simpan hasil analisis dan tampilkan di seluruh 4 tab
     stateData = data;
     setStatus("");
     renderAll(data);
@@ -65,6 +93,7 @@ async function runAnalysis() {
   }
 }
 
+// Fungsi pemicu render untuk seluruh 4 tab secara berurutan
 function renderAll(data) {
   renderDataTab(data);
   renderElbowTab(data);
@@ -73,9 +102,14 @@ function renderAll(data) {
   setTimeout(resizeVisibleCharts, 40);
 }
 
-/* TAB 1: DATA & PRA-PEMROSESAN */
+
+// ==================== RENDER TAB 1: DATA & PRA-PEMROSESAN ====================
+
+// Menampilkan kartu KPI dataset dan tabel ringkasan missing value & outlier (IQR)
 function renderDataTab(data) {
   const { meta, summary } = data;
+
+  // Kartu KPI ringkasan dataset
   document.getElementById("dataKpis").innerHTML = `
     <div class="stat-card"><div class="stat-label">Dataset</div><div class="stat-value" style="font-size:1.05rem;">${esc(meta.dataset_name)}</div></div>
     <div class="stat-card"><div class="stat-label">Jumlah Provinsi</div><div class="stat-value">${meta.n_provinces}</div></div>
@@ -83,6 +117,7 @@ function renderDataTab(data) {
     <div class="stat-card"><div class="stat-label">Pra-pemrosesan</div><div class="stat-value" style="font-size:1rem;">${esc(meta.imputation_method)} + ${esc(meta.scaler_method)}</div></div>
   `;
 
+  // Baris tabel ringkasan missing value & outlier per atribut penyakit
   const sumRows = summary
     .map(
       (s, i) => `
@@ -111,9 +146,11 @@ function renderDataTab(data) {
     </table>
   `;
 
+  // Render tabel utama 38 provinsi sesuai tombol mini-tab yang aktif
   renderMainDataTable();
 }
 
+// Menampilkan tabel 38 provinsi (Data Mentah / Setelah Imputasi / Setelah Normalisasi)
 function renderMainDataTable() {
   if (!stateData) return;
   const { meta, raw_rows, provinces } = stateData;
@@ -122,6 +159,7 @@ function renderMainDataTable() {
   let body = "";
 
   if (currentDataView === "raw") {
+    // Mode 1: Data mentah asli sebelum imputasi
     noteEl.textContent = "Menampilkan data asli BPS 2025 sebelum pra-pemrosesan (simbol '—' menandakan data kosong).";
     body = raw_rows
       .map((r, i) => {
@@ -130,6 +168,7 @@ function renderMainDataTable() {
       })
       .join("");
   } else if (currentDataView === "imputed") {
+    // Mode 2: Data setelah imputasi (sel hasil imputasi ditandai warna kuning)
     noteEl.textContent = `Data setelah imputasi ${meta.imputation_method}. Sel berwarna kuning adalah nilai kosong ('—') yang telah diisi.`;
     body = provinces
       .map((p, i) => {
@@ -140,6 +179,7 @@ function renderMainDataTable() {
       })
       .join("");
   } else {
+    // Mode 3: Data setelah normalisasi / scaling (siap masuk perhitungan K-Means)
     noteEl.textContent = `Data setelah normalisasi menggunakan ${meta.scaler_method} (siap dihitung jarak Euclidean oleh K-Means).`;
     body = provinces
       .map((p, i) => {
@@ -157,10 +197,14 @@ function renderMainDataTable() {
   `;
 }
 
-/* TAB 2: METODE ELBOW */
+
+// ==================== RENDER TAB 2: METODE ELBOW ====================
+
+// Menggambar kurva Metode Elbow (k vs Inertia) & tabel evaluasi k = 2..10
 function renderElbowTab(data) {
   const { meta, elbow } = data;
 
+  // Grafik garis Metode Elbow + garis putus-putus merah di nilai k yang dipilih
   Plotly.newPlot(
     "elbowChart",
     [
@@ -194,6 +238,7 @@ function renderElbowTab(data) {
     PLOT_CFG
   );
 
+  // Tabel nilai Inertia, Silhouette Score, & Processing Time untuk setiap k
   const rows = elbow
     .map(
       (e) => `
@@ -221,10 +266,14 @@ function renderElbowTab(data) {
   `;
 }
 
-/* TAB 3: HASIL K-MEANS */
+
+// ==================== RENDER TAB 3: HASIL K-MEANS ====================
+
+// Menampilkan KPI K-Means, scatter plot PCA 2D, rata-rata cluster, & tabel 38 provinsi
 function renderKmeansTab(data) {
   const { meta, kmeans, provinces } = data;
 
+  // Kartu KPI hasil K-Means (nilai k, Silhouette Score, Inertia, dan Processing Time)
   document.getElementById("kmeansKpis").innerHTML = `
     <div class="stat-card"><div class="stat-label">Jumlah Cluster (k)</div><div class="stat-value">${kmeans.k} Cluster</div></div>
     <div class="stat-card"><div class="stat-label">Silhouette Score</div><div class="stat-value">${kmeans.silhouette.toFixed(4)}</div></div>
@@ -232,7 +281,7 @@ function renderKmeansTab(data) {
     <div class="stat-card"><div class="stat-label">Processing Time</div><div class="stat-value">${kmeans.time_ms.toFixed(3)} ms</div></div>
   `;
 
-  // Scatter Plot PCA 2D sederhana + Centroid
+  // Susun titik scatter plot PCA 2D untuk setiap cluster (Cluster 1 s.d. k)
   const traces = [];
   for (let cid = 1; cid <= kmeans.k; cid++) {
     const pts = provinces.filter((p) => p.kmeans_cluster === cid);
@@ -249,6 +298,7 @@ function renderKmeansTab(data) {
     });
   }
 
+  // Tambahkan penanda bintang (★) untuk posisi centroid masing-masing cluster
   traces.push({
     type: "scatter",
     mode: "markers+text",
@@ -265,6 +315,7 @@ function renderKmeansTab(data) {
     },
   });
 
+  // Gambar grafik Scatter Plot PCA 2D
   Plotly.newPlot(
     "pcaChart",
     traces,
@@ -277,7 +328,7 @@ function renderKmeansTab(data) {
     PLOT_CFG
   );
 
-  // Tabel rata-rata tiap cluster
+  // Tabel rata-rata tiap indikator penyakit per cluster
   const headCols = meta.short_labels.map((l) => `<th>${esc(l)}</th>`).join("");
   const meanRows = kmeans.cluster_means
     .map((cm) => {
@@ -298,7 +349,7 @@ function renderKmeansTab(data) {
     </table>
   `;
 
-  // Tabel 38 provinsi
+  // Tabel daftar seluruh provinsi diurutkan berdasarkan nomor cluster lalu nama provinsi
   const sorted = [...provinces].sort((a, b) =>
     a.kmeans_cluster !== b.kmeans_cluster
       ? a.kmeans_cluster - b.kmeans_cluster
@@ -325,10 +376,14 @@ function renderKmeansTab(data) {
   `;
 }
 
-/* TAB 4: PEMBANDING HIERARCHICAL */
+
+// ==================== RENDER TAB 4: PEMBANDING HIERARCHICAL ====================
+
+// Menampilkan perbandingan K-Means vs Hierarchical (Ward Linkage)
 function renderCompareTab(data) {
   const { meta, kmeans, hierarchical, provinces } = data;
 
+  // Tabel ringkasan perbandingan Silhouette Score & Processing Time
   document.getElementById("compareTableWrap").innerHTML = `
     <table>
       <thead>
@@ -359,6 +414,7 @@ function renderCompareTab(data) {
   const labels = ["K-Means", "Hierarchical (Ward)"];
   const colors = ["#2563EB", "#7C3AED"];
 
+  // Grafik batang 1: Perbandingan Silhouette Score
   Plotly.newPlot(
     "compSilChart",
     [
@@ -374,11 +430,15 @@ function renderCompareTab(data) {
     ],
     {
       margin: { l: 50, r: 15, t: 25, b: 35 },
-      yaxis: { title: "Silhouette Score", range: [0, Math.min(1.05, Math.max(kmeans.silhouette, hierarchical.silhouette) + 0.16)] },
+      yaxis: {
+        title: "Silhouette Score",
+        range: [0, Math.min(1.05, Math.max(kmeans.silhouette, hierarchical.silhouette) + 0.16)],
+      },
     },
     PLOT_CFG
   );
 
+  // Grafik batang 2: Perbandingan Processing Time (ms)
   const maxT = Math.max(kmeans.time_ms, hierarchical.time_ms);
   Plotly.newPlot(
     "compTimeChart",
@@ -400,6 +460,7 @@ function renderCompareTab(data) {
     PLOT_CFG
   );
 
+  // Tabel berdampingan: bandingkan cluster K-Means vs Hierarchical per provinsi
   const sbsRows = provinces
     .map(
       (p, i) => `
@@ -427,6 +488,10 @@ function renderCompareTab(data) {
   `;
 }
 
+
+// ==================== FITUR EKSPOR HASIL CLUSTERING KE CSV ====================
+
+// Fungsi tombol "Unduh Hasil (.csv)" di Tab 3
 function exportCsv() {
   if (!stateData) return;
   const { meta, provinces } = stateData;
@@ -437,9 +502,14 @@ function exportCsv() {
   [...provinces]
     .sort((a, b) => a.kmeans_cluster - b.kmeans_cluster || a.province.localeCompare(b.province))
     .forEach((p) => {
-      lines.push([p.province, `Cluster ${p.kmeans_cluster}`, `Cluster ${p.hier_cluster}`, ...p.values].map(escCsv).join(","));
+      lines.push(
+        [p.province, `Cluster ${p.kmeans_cluster}`, `Cluster ${p.hier_cluster}`, ...p.values]
+          .map(escCsv)
+          .join(",")
+      );
     });
 
+  // Buat file Blob UTF-8 (dengan BOM agar terbuka rapi di Microsoft Excel) lalu unduh otomatis
   const blob = new Blob(["\uFEFF" + lines.join("\n")], { type: "text/csv;charset=utf-8;" });
   const a = document.createElement("a");
   a.href = URL.createObjectURL(blob);
@@ -448,7 +518,11 @@ function exportCsv() {
   URL.revokeObjectURL(a.href);
 }
 
+
+// ==================== EVENT LISTENER (TOMBOL, DROPDOWN, & TAB) ====================
+
 document.addEventListener("DOMContentLoaded", () => {
+  // Event tombol pindah antar 4 tab utama (Data, Elbow, K-Means, Pembanding)
   document.querySelectorAll(".tab-btn").forEach((btn) => {
     btn.addEventListener("click", () => {
       document.querySelectorAll(".tab-btn").forEach((b) => b.classList.remove("active"));
@@ -459,6 +533,7 @@ document.addEventListener("DOMContentLoaded", () => {
     });
   });
 
+  // Event tombol mini-tab tabel data (Data Mentah / Setelah Imputasi / Setelah Normalisasi)
   document.querySelectorAll(".mini-btn").forEach((btn) => {
     btn.addEventListener("click", () => {
       document.querySelectorAll(".mini-btn").forEach((b) => b.classList.remove("active"));
@@ -468,13 +543,27 @@ document.addEventListener("DOMContentLoaded", () => {
     });
   });
 
+  // Event tombol "Proses Clustering"
   document.getElementById("runBtn").addEventListener("click", runAnalysis);
+
+  // Event dropdown Imputasi Missing Value (Median / Mean) -> otomatis proses ulang
   document.getElementById("imputationSelect").addEventListener("change", runAnalysis);
+
+  // Event dropdown Normalisasi (StandardScaler / MinMaxScaler) -> otomatis proses ulang
   document.getElementById("scalerSelect").addEventListener("change", runAnalysis);
+
+  // Event tombol / dropdown Jumlah Cluster (k) -> otomatis proses ulang
   document.getElementById("kSelect").addEventListener("change", runAnalysis);
+
+  // Event input upload file dataset (.csv / .xlsx) -> otomatis proses ulang
   document.getElementById("fileInput").addEventListener("change", runAnalysis);
+
+  // Event tombol "Unduh Hasil (.csv)" -> ekspor tabel hasil K-Means ke file CSV
   document.getElementById("exportCsvBtn").addEventListener("click", exportCsv);
 
+  // Event ubah ukuran jendela browser agar grafik Plotly ikut responsif
   window.addEventListener("resize", () => setTimeout(resizeVisibleCharts, 100));
+
+  // Jalankan analisis otomatis pertama kali saat halaman selesai dimuat
   runAnalysis();
 });

@@ -1,3 +1,8 @@
+/* ============================================================================
+   FRONTEND STYLESHEET (CSS) — Gaya Tampilan Antarmuka Clustering K-Means
+   ============================================================================ */
+
+/* ==================== RESET & LAYOUT DASAR ==================== */
 * {
   box-sizing: border-box;
 }
@@ -20,7 +25,7 @@ body {
   padding: 1.5rem 1.25rem 3rem;
 }
 
-/* HEADER */
+/* ==================== HEADER / JUDUL HALAMAN ==================== */
 .page-header {
   margin-bottom: 1.25rem;
   padding-bottom: 0.9rem;
@@ -39,7 +44,7 @@ body {
   color: #64748b;
 }
 
-/* CONTROL BAR */
+/* ==================== PANEL PENGATURAN (CONTROL BAR & TOMBOL) ==================== */
 .control-bar {
   display: flex;
   flex-wrap: wrap;
@@ -82,6 +87,7 @@ body {
   flex-wrap: wrap;
 }
 
+/* Gaya tombol utama & tombol outline */
 .btn {
   display: inline-flex;
   align-items: center;
@@ -114,6 +120,7 @@ body {
   background: #f8fafc;
 }
 
+/* ==================== KOTAK PESAN STATUS (LOADING / ERROR) ==================== */
 .status-msg {
   padding: 0.7rem 1rem;
   border-radius: 8px;
@@ -130,7 +137,7 @@ body {
   color: #991b1b;
 }
 
-/* TABS */
+/* ==================== NAVIGASI 4 TAB UTAMA ==================== */
 .tabs {
   display: flex;
   gap: 0.4rem;
@@ -171,7 +178,7 @@ body {
   display: flex;
 }
 
-/* SUMMARY CARDS */
+/* ==================== KARTU RINGKASAN KPI ==================== */
 .summary-row {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
@@ -198,7 +205,7 @@ body {
   margin-top: 0.2rem;
 }
 
-/* BOX */
+/* ==================== KOTAK KONTEN, MINI-TAB, & GRAFIK ==================== */
 .box {
   background: #ffffff;
   border: 1px solid #e2e8f0;
@@ -227,6 +234,7 @@ body {
   color: #64748b;
 }
 
+/* Tombol mini-tab (Data Mentah / Setelah Imputasi / Setelah Normalisasi) */
 .mini-tabs {
   display: flex;
   gap: 0.35rem;
@@ -250,6 +258,7 @@ body {
   color: #fff;
 }
 
+/* Grid 2 kolom untuk grafik perbandingan di Tab 4 */
 .grid-2 {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -260,7 +269,7 @@ body {
   width: 100%;
 }
 
-/* TABLE */
+/* ==================== TABEL DATA & BADGE CLUSTER ==================== */
 .table-wrap {
   width: 100%;
   overflow-x: auto;
@@ -300,17 +309,20 @@ tbody tr:hover {
   background: #f8fafc;
 }
 
+/* Kolom angka rata kanan agar rapi dibaca */
 td.num {
   text-align: right;
   font-variant-numeric: tabular-nums;
 }
 
+/* Penanda warna kuning untuk sel missing value yang berhasil diisi (imputasi) */
 td.imputed {
   background: #fef3c7;
   color: #92400e;
   font-weight: 700;
 }
 
+/* Label kapsul warna tiap cluster */
 .tag {
   display: inline-block;
   color: #fff;
@@ -320,6 +332,7 @@ td.imputed {
   border-radius: 999px;
 }
 
+/* ==================== RESPONSIF LAYAR KECIL / HP ==================== */
 @media (max-width: 760px) {
   .grid-2 {
     grid-template-columns: 1fr;

@@ -51,9 +51,9 @@ function resizeVisibleCharts() {
 }
 
 
-// ==================== KOMUNIKASI KE BACKEND (API /api/analyze) ====================
+// ==================== [BLOK KIRIM PARAMETER & DATASET KE BACKEND (/api/analyze)] ====================
 
-// Fungsi utama: membaca semua pengaturan input lalu mengirimnya ke backend Python Flask
+// Fungsi utama: membaca semua pengaturan input (imputasi, normalisasi, nilai k, file) lalu mengirim ke backend Python Flask
 async function runAnalysis() {
   const btn = document.getElementById("runBtn");
   btn.disabled = true;
@@ -62,12 +62,9 @@ async function runAnalysis() {
   try {
     // Susun data form yang akan dikirim ke backend
     const formData = new FormData();
-    // Ambil pilihan metode imputasi (median / mean)
-    formData.append("imputation", document.getElementById("imputationSelect").value);
-    // Ambil pilihan metode normalisasi (standard / minmax)
-    formData.append("scaler", document.getElementById("scalerSelect").value);
-    // Ambil pilihan jumlah cluster (k)
-    formData.append("k", document.getElementById("kSelect").value);
+    formData.append("imputation", document.getElementById("imputationSelect").value); // Pilihan Imputasi (median / mean)
+    formData.append("scaler", document.getElementById("scalerSelect").value);         // Pilihan Normalisasi (standard / minmax)
+    formData.append("k", document.getElementById("kSelect").value);                   // [BLOK AMBIL NILAI k] dari dropdown Jumlah Cluster (k)
 
     // Ambil file dataset tambahan jika user memilih file CSV/Excel baru
     const fileInput = document.getElementById("fileInput");
@@ -103,7 +100,7 @@ function renderAll(data) {
 }
 
 
-// ==================== RENDER TAB 1: DATA & PRA-PEMROSESAN ====================
+// ==================== [BLOK RENDER TAB 1: DATA & PRA-PEMROSESAN] ====================
 
 // Menampilkan kartu KPI dataset dan tabel ringkasan missing value & outlier (IQR)
 function renderDataTab(data) {
@@ -198,7 +195,7 @@ function renderMainDataTable() {
 }
 
 
-// ==================== RENDER TAB 2: METODE ELBOW ====================
+// ==================== [BLOK RENDER TAB 2: GRAFIK & TABEL METODE ELBOW] ====================
 
 // Menggambar kurva Metode Elbow (k vs Inertia) & tabel evaluasi k = 2..10
 function renderElbowTab(data) {
@@ -267,7 +264,7 @@ function renderElbowTab(data) {
 }
 
 
-// ==================== RENDER TAB 3: HASIL K-MEANS ====================
+// ==================== [BLOK RENDER TAB 3: HASIL K-MEANS & SCATTER PLOT PCA 2D] ====================
 
 // Menampilkan KPI K-Means, scatter plot PCA 2D, rata-rata cluster, & tabel 38 provinsi
 function renderKmeansTab(data) {
@@ -377,7 +374,7 @@ function renderKmeansTab(data) {
 }
 
 
-// ==================== RENDER TAB 4: PEMBANDING HIERARCHICAL ====================
+// ==================== [BLOK RENDER TAB 4: PEMBANDING HIERARCHICAL (WARD)] ====================
 
 // Menampilkan perbandingan K-Means vs Hierarchical (Ward Linkage)
 function renderCompareTab(data) {
@@ -489,7 +486,7 @@ function renderCompareTab(data) {
 }
 
 
-// ==================== FITUR EKSPOR HASIL CLUSTERING KE CSV ====================
+// ==================== [BLOK EKSPOR HASIL CLUSTERING KE CSV] ====================
 
 // Fungsi tombol "Unduh Hasil (.csv)" di Tab 3
 function exportCsv() {
@@ -519,10 +516,10 @@ function exportCsv() {
 }
 
 
-// ==================== EVENT LISTENER (TOMBOL, DROPDOWN, & TAB) ====================
+// ==================== [BLOK EVENT LISTENER: TOMBOL PROSES, DROPDOWN k, & TAB] ====================
 
 document.addEventListener("DOMContentLoaded", () => {
-  // Event tombol pindah antar 4 tab utama (Data, Elbow, K-Means, Pembanding)
+  // [BLOK EVENT PINDAH 4 TAB UTAMA] (Data, Elbow, K-Means, Pembanding)
   document.querySelectorAll(".tab-btn").forEach((btn) => {
     btn.addEventListener("click", () => {
       document.querySelectorAll(".tab-btn").forEach((b) => b.classList.remove("active"));
@@ -533,7 +530,7 @@ document.addEventListener("DOMContentLoaded", () => {
     });
   });
 
-  // Event tombol mini-tab tabel data (Data Mentah / Setelah Imputasi / Setelah Normalisasi)
+  // [BLOK EVENT MINI-TAB TABEL DATA] (Data Mentah / Setelah Imputasi / Setelah Normalisasi)
   document.querySelectorAll(".mini-btn").forEach((btn) => {
     btn.addEventListener("click", () => {
       document.querySelectorAll(".mini-btn").forEach((b) => b.classList.remove("active"));
@@ -543,22 +540,22 @@ document.addEventListener("DOMContentLoaded", () => {
     });
   });
 
-  // Event tombol "Proses Clustering"
+  // [BLOK EVENT TOMBOL "Proses Clustering"] -> memanggil fungsi runAnalysis()
   document.getElementById("runBtn").addEventListener("click", runAnalysis);
 
-  // Event dropdown Imputasi Missing Value (Median / Mean) -> otomatis proses ulang
+  // [BLOK EVENT DROPDOWN IMPUTASI] (Median / Mean) -> otomatis proses ulang
   document.getElementById("imputationSelect").addEventListener("change", runAnalysis);
 
-  // Event dropdown Normalisasi (StandardScaler / MinMaxScaler) -> otomatis proses ulang
+  // [BLOK EVENT DROPDOWN NORMALISASI] (StandardScaler / MinMaxScaler) -> otomatis proses ulang
   document.getElementById("scalerSelect").addEventListener("change", runAnalysis);
 
-  // Event tombol / dropdown Jumlah Cluster (k) -> otomatis proses ulang
+  // [BLOK EVENT TOMBOL / DROPDOWN JUMLAH CLUSTER (k)] -> otomatis proses ulang saat nilai k diubah
   document.getElementById("kSelect").addEventListener("change", runAnalysis);
 
-  // Event input upload file dataset (.csv / .xlsx) -> otomatis proses ulang
+  // [BLOK EVENT UPLOAD FILE DATASET] (.csv / .xlsx) -> otomatis proses ulang
   document.getElementById("fileInput").addEventListener("change", runAnalysis);
 
-  // Event tombol "Unduh Hasil (.csv)" -> ekspor tabel hasil K-Means ke file CSV
+  // [BLOK EVENT TOMBOL "Unduh Hasil (.csv)"] -> ekspor tabel hasil K-Means ke file CSV
   document.getElementById("exportCsvBtn").addEventListener("click", exportCsv);
 
   // Event ubah ukuran jendela browser agar grafik Plotly ikut responsif

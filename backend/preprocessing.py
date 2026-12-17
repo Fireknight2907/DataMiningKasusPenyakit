@@ -71,7 +71,7 @@ def _to_float(val: object) -> float:
         return float("nan")
 
 
-# ==================== FUNGSI MEMBACA DATASET (CSV / EXCEL) ====================
+# ==================== [BLOK BACA DATASET CSV / EXCEL] ====================
 
 def load_dataset(raw_bytes: bytes, filename: str = "dataset.csv") -> tuple[list[str], list[dict[str, str]]]:
     """Membaca file dataset dari bytes (mendukung .csv, .xlsx, dan .xls)."""
@@ -111,7 +111,7 @@ def load_dataset(raw_bytes: bytes, filename: str = "dataset.csv") -> tuple[list[
     return headers, rows
 
 
-# ==================== FUNGSI UTAMA PRA-PEMROSESAN DATA ====================
+# ==================== [BLOK PRA-PEMROSESAN DATA UTAMA] ====================
 
 def preprocess_data(
     headers: list[str],
@@ -138,7 +138,8 @@ def preprocess_data(
     X_parsed = np.array([[_to_float(r.get(c, "")) for c in feature_cols] for r in valid_rows], dtype=float)
     missing_mask = np.isnan(X_parsed)
 
-    # Langkah 3: Imputasi Missing Value (mengisi nilai NaN dengan Median atau Mean kolom)
+    # --- [BLOK IMPUTASI MISSING VALUE: MEDIAN / MEAN] ---
+    # Langkah 3: Mengisi nilai kosong (NaN / '—') dengan Median atau Mean kolom terkait
     strategy = "median" if imputation_method.lower() == "median" else "mean"
     X_imputed = X_parsed.copy()
     imputation_values: dict[str, float] = {}
@@ -148,7 +149,8 @@ def preprocess_data(
         imputation_values[col] = round(fill_val, 2)
         X_imputed[missing_mask[:, j], j] = fill_val
 
-    # Langkah 4: Normalisasi / Scaling Fitur agar jarak Euclidean tidak bias oleh satuan angka
+    # --- [BLOK NORMALISASI / SCALING: STANDARD SCALER & MINMAX SCALER] ---
+    # Langkah 4: Menyamakan skala fitur agar jarak Euclidean K-Means tidak bias satuan angka
     if scaler_method.lower() == "minmax":
         # MinMaxScaler: ubah nilai tiap kolom ke rentang 0 sampai 1
         scaler_name = "MinMaxScaler"
@@ -162,7 +164,8 @@ def preprocess_data(
         std = np.where(std == 0, 1.0, std)
         X_scaled = (X_imputed - mean) / std
 
-    # Langkah 5: Hitung ringkasan missing value & jumlah outlier (metode IQR = Q3 - Q1) per kolom
+    # --- [BLOK DETEKSI OUTLIER (METODE IQR = Q3 - Q1)] ---
+    # Langkah 5: Hitung ringkasan missing value & jumlah outlier per kolom
     summary = []
     for j, col in enumerate(feature_cols):
         valid = X_parsed[~missing_mask[:, j], j]

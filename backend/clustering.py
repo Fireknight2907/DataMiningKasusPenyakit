@@ -14,7 +14,7 @@ import time
 import numpy as np
 
 
-# ==================== FUNGSI JARAK & EVALUASI SILHOUETTE ====================
+# ==================== [BLOK JARAK EUCLIDEAN & EVALUASI SILHOUETTE SCORE] ====================
 
 def _pairwise_euclidean(X: np.ndarray) -> np.ndarray:
     """Hitung matriks jarak Euclidean antar semua pasangan provinsi."""
@@ -51,7 +51,7 @@ def silhouette_score(X: np.ndarray, labels: np.ndarray) -> float:
     return float(np.mean(scores))
 
 
-# ==================== ALGORITMA UTAMA: K-MEANS (K-MEANS++) ====================
+# ==================== [BLOK ALGORITMA CLUSTERING UTAMA: K-MEANS (K-MEANS++)] ====================
 
 def _kmeans_once(X: np.ndarray, k: int, rng: np.random.Generator) -> tuple[np.ndarray, np.ndarray, float, int]:
     """Satu kali eksekusi K-Means dengan inisialisasi centroid K-Means++."""
@@ -118,7 +118,7 @@ def _fit_kmeans(
     return best
 
 
-# ==================== METODE ELBOW (PENENTUAN k OPTIMAL) ====================
+# ==================== [BLOK METODE ELBOW: PENENTUAN JUMLAH CLUSTER (k) OPTIMAL] ====================
 
 def evaluate_elbow(X: np.ndarray, k_min: int = 2, k_max: int = 10, random_state: int = 42) -> list[dict[str, object]]:
     """Hitung nilai Inertia (Elbow), Silhouette Score, dan waktu proses untuk k = 2..k_max."""
@@ -138,6 +138,8 @@ def evaluate_elbow(X: np.ndarray, k_min: int = 2, k_max: int = 10, random_state:
         )
     return results
 
+
+# ==================== [BLOK EKSEKUSI K-MEANS & PENGUKURAN PROCESSING TIME] ====================
 
 def run_kmeans(X: np.ndarray, k: int, random_state: int = 42) -> dict[str, object]:
     """Jalankan K-Means untuk nilai k terpilih beserta metrik evaluasi & pengurutan label."""
@@ -162,7 +164,7 @@ def run_kmeans(X: np.ndarray, k: int, random_state: int = 42) -> dict[str, objec
     }
 
 
-# ==================== ALGORITMA PEMBANDING: HIERARCHICAL (WARD) ====================
+# ==================== [BLOK ALGORITMA PEMBANDING: HIERARCHICAL CLUSTERING (WARD LINKAGE)] ====================
 
 def run_hierarchical_ward(X: np.ndarray, k: int) -> dict[str, object]:
     """Jalankan metode pembanding Hierarchical Agglomerative (Euclidean + Ward Linkage)."""
@@ -236,7 +238,7 @@ def run_hierarchical_ward(X: np.ndarray, k: int) -> dict[str, object]:
     }
 
 
-# ==================== REDUKSI DIMENSI VISUALISASI (PCA 2D) ====================
+# ==================== [BLOK REDUKSI DIMENSI VISUALISASI: PCA 2D] ====================
 
 def project_pca_2d(X: np.ndarray, centroids: np.ndarray | None = None) -> dict[str, object]:
     """Reduksi 6 fitur penyakit ke 2 dimensi (PC1 & PC2) menggunakan SVD khusus untuk scatter plot."""

@@ -65,7 +65,7 @@ def index():
     return send_from_directory(FRONTEND_DIR, "index.html")
 
 
-# ==================== ROUTE API BACKEND ====================
+# ==================== [BLOK API UNDUH DATASET DEFAULT BPS 2025] ====================
 
 @app.route("/api/default-dataset")
 def download_default_dataset():
@@ -78,14 +78,16 @@ def download_default_dataset():
     )
 
 
+# ==================== [BLOK API UTAMA: /api/analyze] ====================
+
 @app.route("/api/analyze", methods=["POST"])
 def api_analyze():
     """Endpoint POST: terima pengaturan dari frontend, proses Data Mining, kirim hasil JSON."""
     try:
-        # 1. Ambil parameter input dari frontend (imputasi, normalisasi, nilai k, dan file upload)
+        # --- [BLOK TERIMA PARAMETER INPUT DARI FRONTEND: IMPUTASI, NORMALISASI, NILAI k, FILE] ---
         imputation = request.form.get("imputation", "median").strip().lower()
         scaler = request.form.get("scaler", "standard").strip().lower()
-        k_val = int(request.form.get("k", "4"))
+        k_val = int(request.form.get("k", "4"))  # Nilai k dari dropdown Jumlah Cluster (k)
         uploaded = request.files.get("file")
 
         # 2. Baca dataset: pakai file unggahan user jika ada, atau pakai CSV bawaan BPS 2025
@@ -107,13 +109,14 @@ def api_analyze():
         # 4. Batasi nilai k agar selalu aman (minimal 2, maksimal 8 atau jumlah provinsi - 1)
         k = max(2, min(k_val, min(8, len(provinces) - 1)))
 
+        # --- [BLOK PEMANGGILAN ELBOW, K-MEANS, PEMBANDING HIERARCHICAL, & PCA 2D] ---
         # 5. Jalankan Metode Elbow untuk k = 2 sampai 10
         elbow_records = evaluate_elbow(X_scaled, k_min=2, k_max=min(10, len(provinces) - 1))
 
         # 6. Jalankan algoritma utama (K-Means), pembanding (Hierarchical Ward), & proyeksi PCA 2D
-        km = run_kmeans(X_scaled, k=k, random_state=42)
-        hc = run_hierarchical_ward(X_scaled, k=k)
-        pca = project_pca_2d(X_scaled, km["centroids"])
+        km = run_kmeans(X_scaled, k=k, random_state=42)       # Metode Utama: K-Means
+        hc = run_hierarchical_ward(X_scaled, k=k)             # Metode Pembanding: Hierarchical (Ward)
+        pca = project_pca_2d(X_scaled, km["centroids"])       # Proyeksi 2D untuk Scatter Plot
 
         # 7. Hitung rata-rata tiap indikator penyakit per cluster (berdasarkan nilai setelah imputasi)
         cluster_means = []

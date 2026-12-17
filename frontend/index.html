@@ -25,7 +25,7 @@
 
     <!-- ==================== PANEL PENGATURAN (CONTROL BAR) ==================== -->
     <section class="control-bar">
-      <!-- Dropdown Pilihan Metode Imputasi Missing Value (Median / Mean) -->
+      <!-- [BLOK DROPDOWN IMPUTASI MISSING VALUE (MEDIAN / MEAN)] -->
       <div class="control-group">
         <label for="imputationSelect">Imputasi Missing Value</label>
         <select id="imputationSelect">
@@ -34,7 +34,7 @@
         </select>
       </div>
 
-      <!-- Dropdown Pilihan Metode Normalisasi / Scaling (StandardScaler / MinMaxScaler) -->
+      <!-- [BLOK DROPDOWN NORMALISASI (STANDARD SCALER / MINMAX SCALER)] -->
       <div class="control-group">
         <label for="scalerSelect">Normalisasi</label>
         <select id="scalerSelect">
@@ -43,7 +43,7 @@
         </select>
       </div>
 
-      <!-- Tombol / Dropdown Pilih Jumlah Cluster (K) -->
+      <!-- [BLOK TOMBOL / DROPDOWN PILIH JUMLAH CLUSTER (k)] -->
       <div class="control-group">
         <label for="kSelect">Jumlah Cluster (k)</label>
         <select id="kSelect">
@@ -57,13 +57,13 @@
         </select>
       </div>
 
-      <!-- Input Upload Dataset Sendiri (Opsional: format .csv / .xlsx) -->
+      <!-- [BLOK INPUT UPLOAD DATASET OPSIONAL (.csv / .xlsx)] -->
       <div class="control-group">
         <label for="fileInput">Ganti Dataset (Opsional)</label>
         <input type="file" id="fileInput" accept=".csv,.xlsx,.xls" />
       </div>
 
-      <!-- Tombol Aksi: Proses Clustering & Unduh Dataset Bawaan BPS 2025 -->
+      <!-- [BLOK TOMBOL PROSES CLUSTERING & TOMBOL UNDUH CSV BPS] -->
       <div class="control-actions">
         <!-- Tombol jalankan analisis ke backend (/api/analyze) -->
         <button type="button" id="runBtn" class="btn btn-primary">Proses Clustering</button>
@@ -75,7 +75,7 @@
     <!-- Kotak Pesan Status (Loading saat proses / Error jika gagal) -->
     <div id="statusMsg" class="status-msg hidden"></div>
 
-    <!-- ==================== NAVIGASI 4 TAB UTAMA ==================== -->
+    <!-- ==================== [BLOK NAVIGASI 4 TAB UTAMA] ==================== -->
     <nav class="tabs">
       <!-- Tombol Tab 1: Data & Pra-pemrosesan -->
       <button class="tab-btn active" data-tab="tab-data">1. Data &amp; Pra-pemrosesan</button>
@@ -87,7 +87,7 @@
       <button class="tab-btn" data-tab="tab-compare">4. Pembanding (Hierarchical)</button>
     </nav>
 
-    <!-- ==================== TAB 1: DATA & PRA-PEMROSESAN ==================== -->
+    <!-- ==================== [BLOK TAB 1: DATA & PRA-PEMROSESAN] ==================== -->
     <section id="tab-data" class="tab-panel active">
       <!-- Kartu KPI Ringkasan Dataset (nama dataset, jumlah provinsi, missing value, metode) -->
       <div class="summary-row" id="dataKpis"></div>
@@ -114,7 +114,7 @@
       </div>
     </section>
 
-    <!-- ==================== TAB 2: METODE ELBOW ==================== -->
+    <!-- ==================== [BLOK TAB 2: METODE ELBOW] ==================== -->
     <section id="tab-elbow" class="tab-panel">
       <!-- Grafik Kurva Elbow (Nilai k vs Inertia / WCSS) -->
       <div class="box">
@@ -130,7 +130,7 @@
       </div>
     </section>
 
-    <!-- ==================== TAB 3: HASIL K-MEANS ==================== -->
+    <!-- ==================== [BLOK TAB 3: HASIL K-MEANS] ==================== -->
     <section id="tab-kmeans" class="tab-panel">
       <!-- Kartu KPI Hasil K-Means (Jumlah Cluster, Silhouette Score, Inertia, Processing Time) -->
       <div class="summary-row" id="kmeansKpis"></div>
@@ -152,14 +152,14 @@
       <div class="box">
         <div class="box-head">
           <h2>Hasil Pengelompokan 38 Provinsi (K-Means)</h2>
-          <!-- Tombol Unduh Hasil Clustering dalam format .csv -->
+          <!-- [BLOK TOMBOL EKSPOR / UNDUH HASIL CLUSTERING (.csv)] -->
           <button type="button" id="exportCsvBtn" class="btn btn-outline">Unduh Hasil (.csv)</button>
         </div>
         <div class="table-wrap table-scroll" id="kmeansTableWrap"></div>
       </div>
     </section>
 
-    <!-- ==================== TAB 4: PEMBANDING HIERARCHICAL ==================== -->
+    <!-- ==================== [BLOK TAB 4: PEMBANDING HIERARCHICAL] ==================== -->
     <section id="tab-compare" class="tab-panel">
       <!-- Tabel Ringkasan Perbandingan K-Means vs Hierarchical (Ward Linkage) -->
       <div class="box">
